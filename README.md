@@ -94,6 +94,9 @@ The GraphQL engine now knows that `somethingChanged` is a subscription, and ever
 pubsub.publish(SOMETHING_CHANGED_TOPIC, { somethingChanged: { id: "123" } });
 ```
 
+> The published payload must be an object whose key matches the name of the subscription field (`somethingChanged` in this example). The payload is passed to the GraphQL engine as the root value, so without that wrapping (or a custom `resolve` function, see [Payload Manipulation](#payload-manipulation)) the subscription will resolve to `null`.
+> For example, `pubsub.publish(SOMETHING_CHANGED_TOPIC, { id: "123" })` results in `{ data: { somethingChanged: null } }`.
+
 > Note that the default PubSub implementation is intended for demo purposes. It only works if you have a single instance of your server and doesn't scale beyond a couple of connections.
 > For production usage you'll want to use one of the [PubSub implementations](#pubsub-implementations) backed by an external store. (e.g. Redis)
 
@@ -175,6 +178,8 @@ export const resolvers = {
 ```
 
 Note that `resolve` methods execute _after_ `subscribe`, so if the code in `subscribe` depends on a manipulated payload field, you will need to factor out the manipulation and call it from both `subscribe` and `resolve`.
+
+> If your `resolve` function returns `payload.somethingChanged`, the default resolver can also do this for you when the published payload already has the subscription field as its key. See the note in [Getting started with your first subscription](#getting-started-with-your-first-subscription).
 
 ### Usage with callback listeners
 
