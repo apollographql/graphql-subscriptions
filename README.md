@@ -97,6 +97,36 @@ pubsub.publish(SOMETHING_CHANGED_TOPIC, { somethingChanged: { id: "123" } });
 > Note that the default PubSub implementation is intended for demo purposes. It only works if you have a single instance of your server and doesn't scale beyond a couple of connections.
 > For production usage you'll want to use one of the [PubSub implementations](#pubsub-implementations) backed by an external store. (e.g. Redis)
 
+### Choosing a topic from subscription arguments
+
+To subscribe to changes for one result, add an argument to the field in your schema:
+
+```graphql
+type Subscription {
+  somethingChanged(id: ID!): Result
+}
+```
+
+GraphQL calls `subscribe(root, args, context, info)` once when it starts the subscription.
+You can use the arguments and context to choose a topic. Use the same topic when publishing:
+
+```js
+const topicFor = (id) => `something_changed:${id}`;
+
+export const resolvers = {
+  Subscription: {
+    somethingChanged: {
+      subscribe: (root, { id }) => pubsub.asyncIterableIterator(topicFor(id)),
+    },
+  },
+};
+
+pubsub.publish(topicFor("123"), { somethingChanged: { id: "123" } });
+```
+
+The returned async iterator supplies each matching event without calling `subscribe` again.
+If the client restarts the subscription with a different `id`, the new iterator listens on the new topic.
+
 ### Filters
 
 When publishing data to subscribers, we need to make sure that each subscriber gets only the data it needs.
